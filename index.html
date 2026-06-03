@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Undercover - Jeu de Déduction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .game-screen {
+            min-height: 600px;
+            padding: 40px;
+            display: none;
+        }
+
+        .game-screen.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 48px;
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 36px;
+            color: #555;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 24px;
+            color: #888;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: #0064FF;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0050cc;
+            transform: scale(1.05);
+        }
+
+        .btn-secondary {
+            background: #FF6B6B;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #ee5a52;
+            transform: scale(1.05);
+        }
+
+        .btn-success {
+            background: #00C851;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #00a040;
+            transform: scale(1.05);
+        }
+
+        .btn-small {
+            width: 60px;
+            height: 60px;
+            padding: 0;
+            font-size: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .number-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #0064FF;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #0064FF;
+            box-shadow: 0 0 10px rgba(0, 100, 255, 0.3);
+        }
+
+        .player-list {
+            width: 100%;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .player-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f0f0f0;
+            border-radius: 5px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-item.active {
+            background: #90EE90;
+        }
+
+        .player-item.eliminated {
+            background: #FFB6C1;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .role-section {
+            display: flex;
+            gap: 60px;
+            margin: 30px 0;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .role-box {
+            text-align: center;
+        }
+
+        .role-label {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .role-label.undercover {
+            color: #FF0000;
+        }
+
+        .role-label.mrwhite {
+            color: #FFD700;
+        }
+
+        .voting-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        .vote-button {
+            background: #ADD8E6;
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .vote-button:hover {
+            background: #87CEEB;
+            transform: scale(1.05);
+        }
+
+        .vote-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .vote-count {
+            font-size: 32px;
+            font-weight: bold;
+            color: #FF0000;
+        }
+
+        .game-info {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .word-display {
+            font-size: 42px;
+            font-weight: bold;
+            padding: 30px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #ddd;
+            min-width: 300px;
+            text-align: center;
+        }
+
+        .word-display.mr-white {
+            background: #FFFACD;
+            border-color: #FFD700;
+        }
+
+        .message {
+            font-size: 24px;
+            color: #0064FF;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .warning {
+            color: #FF0000;
+        }
+
+        .stats {
+            font-size: 14px;
+            color: #888;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .status-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- MENU SCREEN -->
+        <div id="menu" class="game-screen active">
+            <h1>UNDERCOVER</h1>
+            <div class="subtitle">Choisissez le nombre de joueurs</div>
+            <div class="button-group">
+                <button class="btn-primary" onclick="selectPlayerCount(3)">3 joueurs</button>
+                <button class="btn-primary" onclick="selectPlayerCount(4)">4 joueurs</button>
+                <button class="btn-primary" onclick="selectPlayerCount(5)">5 joueurs</button>
+                <button class="btn-primary" onclick="selectPlayerCount(6)">6 joueurs</button>
+            </div>
+        </div>
+
+        <!-- SELECT PLAYERS SCREEN -->
+        <div id="selectPlayers" class="game-screen">
+            <h2>Ajuster le nombre de joueurs</h2>
+            <div class="status-text">Nombre de joueurs: <span id="playerCountDisplay">3</span></div>
+            <div class="controls">
+                <button class="btn-secondary btn-small" onclick="decreasePlayerCount()">−</button>
+                <div class="number-display" id="playerCountBig">3</div>
+                <button class="btn-success btn-small" onclick="increasePlayerCount()">+</button>
+            </div>
+            <button class="btn-primary" onclick="goToSetup()" style="width: 200px;">Confirmer</button>
+        </div>
+
+        <!-- SETUP SCREEN -->
+        <div id="setup" class="game-screen">
+            <h2>Entrée des joueurs</h2>
+            <div class="status-text">Joueur <span id="currentPlayer">1</span>/<span id="totalPlayers">3</span></div>
+            <input type="text" id="playerNameInput" placeholder="Entrez le nom du joueur" onkeypress="handlePlayerInputKey(event)">
+            <div class="player-list" id="playersList"></div>
+            <button class="btn-primary" onclick="addPlayer()" style="width: 200px;">Ajouter joueur</button>
+        </div>
+
+        <!-- SELECT ROLES SCREEN -->
+        <div id="selectRoles" class="game-screen">
+            <h2>Configuration des rôles</h2>
+            <div class="status-text">Total joueurs: <span id="rolesTotalPlayers">3</span></div>
+
+            <div class="role-section">
+                <div class="role-box">
+                    <div class="role-label undercover">Espions (Undercover)</div>
+                    <div class="controls">
+                        <button class="btn-secondary btn-small" onclick="decreaseUndercovers()">−</button>
+                        <div class="number-display" id="undercoverCount">1</div>
+                        <button class="btn-success btn-small" onclick="increaseUndercovers()">+</button>
+                    </div>
+                </div>
+
+                <div class="role-box">
+                    <div class="role-label mrwhite">Mr White</div>
+                    <div class="controls">
+                        <button class="btn-secondary btn-small" onclick="decreaseMrWhite()">−</button>
+                        <div class="number-display" id="mrwhiteCount">0</div>
+                        <button class="btn-success btn-small" onclick="increaseMrWhite()">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="startGame()" style="width: 200px;">Démarrer</button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game" class="game-screen">
+            <h2>Manche <span id="roundNumber">1</span></h2>
+            <div class="game-info">C'est au tour de: <span id="currentPlayerName" style="color: #0064FF; font-weight: bold;">Joueur</span></div>
+
+            <div id="wordNotRevealed">
+                <div class="message warning">Cliquez pour voir votre mot!</div>
+                <div class="status-text">(Assurez-vous que les autres ne regardent pas!)</div>
+                <button class="btn-primary" onclick="revealWord()" style="width: 200px;">Afficher le mot</button>
+            </div>
+
+            <div id="wordRevealed" style="display: none;">
+                <div id="wordContainer"></div>
+                <button class="btn-success" onclick="nextPlayer()" style="width: 200px;">Suivant</button>
+            </div>
+
+            <div class="player-list" id="gamePlayersList" style="margin-top: 30px;"></div>
+        </div>
+
+        <!-- VOTING SCREEN -->
+        <div id="voting" class="game-screen">
+            <h2>Phase de Vote - Manche <span id="votingRound">1</span></h2>
+            <div class="message">Cliquez sur un joueur pour voter contre lui</div>
+
+            <div class="voting-grid" id="votingGrid"></div>
+
+            <button class="btn-primary" onclick="finishVoting()" style="width: 300px; margin-top: 20px;">Terminer le vote (ENTRÉE)</button>
+            <div class="stats" id="votingStats"></div>
+        </div>
+
+        <!-- MR WHITE GUESS SCREEN -->
+        <div id="mrWhiteGuess" class="game-screen">
+            <h1 style="color: #FFD700;">MR WHITE - Devinez le mot!</h1>
+            <div class="status-text">Joueur: <span id="mrWhiteName">Mr White</span></div>
+            <div class="message">Vous avez été découvert! Devinez le mot secret pour gagner la partie!</div>
+
+            <input type="text" id="mrWhiteGuessInput" placeholder="Entrez votre réponse" onkeypress="handleMrWhiteGuessKey(event)">
+            <button class="btn-primary" onclick="submitMrWhiteGuess()" style="width: 200px;">Soumettre</button>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="gameOver" class="game-screen">
+            <h1>FIN DE PARTIE</h1>
+            <div class="message" id="gameOverMessage"></div>
+            <div id="wordInfoContainer" style="margin: 20px 0; color: #666; font-size: 18px;"></div>
+            <button class="btn-primary" onclick="restartGame()" style="width: 200px;">Recommencer</button>
+        </div>
+    </div>
+
+    <script>
+        const WORD_PAIRS = [
+            ["Citron", "Lime"], ["Chat", "Tigre"], ["Piano", "Violon"], ["Tomate", "Pomme"], 
+            ["Chaise", "Tabouret"], ["Voiture", "Vélo"], ["Soleil", "Lune"], ["Printemps", "Automne"], 
+            ["Pizza", "Sandwich"], ["Montagne", "Vallée"], ["Café", "Thé"], ["Plage", "Désert"], 
+            ["Caméra", "Télescope"], ["Gant", "Chaussette"], ["Professeur", "Étudiant"], 
+            ["Hôpital", "Pharmacie"], ["Château", "Maison"], ["Forêt", "Désert"], ["Eau", "Feu"], 
+            ["Jour", "Nuit"], ["Lion", "Léopard"], ["Avion", "Hélicoptère"], ["Train", "Métro"], 
+            ["Bateau", "Sous-marin"], ["Fourchette", "Cuillère"], ["Couteau", "Épée"], 
+            ["Ordinateur", "Tablette"], ["Téléphone", "Radio"], ["Robot", "Android"], 
+            ["Livre", "Magazine"], ["Journal", "Roman"], ["Stylo", "Crayon"], ["Peinture", "Dessin"], 
+            ["Film", "Série"], ["Acteur", "Chanteur"], ["Football", "Rugby"], ["Basket", "Handball"], 
+            ["Natation", "Plongée"], ["Neige", "Glace"], ["Orage", "Tempête"], ["Nuage", "Brouillard"], 
+            ["Volcan", "Montagne"], ["Rivière", "Fleuve"], ["Océan", "Mer"], ["Île", "Presqu'île"], 
+            ["Diamant", "Cristal"], ["Or", "Argent"], ["Banane", "Plantain"], ["Cerise", "Fraise"], 
+            ["Poire", "Pêche"], ["Carotte", "Patate"], ["Oignon", "Ail"], ["Pain", "Brioche"], 
+            ["Beurre", "Margarine"], ["Hamburger", "Hot-dog"], ["Glace", "Sorbet"], 
+            ["Biscuit", "Gâteau"], ["Dragon", "Dinosaure"], ["Sorcier", "Magicien"], 
+            ["Fantôme", "Zombie"], ["Vampire", "Loup-garou"], ["Chevalier", "Samouraï"], 
+            ["Pirate", "Corsaire"], ["Roi", "Empereur"], ["Policier", "Détective"], 
+            ["Prison", "Tribunal"], ["Banque", "Casino"], ["Marché", "Supermarché"], 
+            ["École", "Université"], ["Clavier", "Piano"], ["Batterie", "Tambour"], 
+            ["Guitare", "Ukulélé"], ["Casque", "Chapeau"], ["Lunettes", "Jumelles"], 
+            ["Parapluie", "Parasol"], ["Bougie", "Lampe"], ["Horloge", "Montre"], 
+            ["Clé", "Serrure"], ["Pont", "Tunnel"], ["Fusée", "Satellite"], ["Astronaute", "Pilote"], 
+            ["Google", "Wikipedia"], ["YouTube", "Netflix"], ["Minecraft", "Roblox"], 
+            ["Échec", "Dames"], ["Carte", "Boussole"], ["Désert", "Savane"], ["Pingouin", "Manchot"], 
+            ["Abeille", "Guêpe"], ["Requin", "Dauphin"], ["Pieuvre", "Calamar"]
+        ];
+
+        let gameState = {
+            screen: 'menu',
+            playerCount: 3,
+            players: [],
+            currentWordPair: null,
+            currentPlayerIndex: 0,
+            roundNumber: 1,
+            numUndercovers: 1,
+            numMrWhite: 0,
+            eliminatedMrWhite: null,
+            turnsPlayedInRound: 0
+        };
+
+        /* ===================== UTILS ===================== */
+        function showScreen(screenName) {
+            document.querySelectorAll('.game-screen').forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenName).classList.add('active');
+            gameState.screen = screenName;
+        }
+
+        function updatePlayerCountDisplay() {
+            document.getElementById('playerCountDisplay').textContent = gameState.playerCount;
+            document.getElementById('playerCountBig').textContent = gameState.playerCount;
+        }
+
+        /* ===================== SETUP SCREEN ===================== */
+        function selectPlayerCount(count) {
+            gameState.playerCount = count;
+            updatePlayerCountDisplay();
+            showScreen('selectPlayers');
+        }
+
+        function decreasePlayerCount() {
+            if (gameState.playerCount > 3) {
+                gameState.playerCount--;
+                updatePlayerCountDisplay();
+            }
+        }
+
+        function increasePlayerCount() {
+            if (gameState.playerCount < 20) {
+                gameState.playerCount++;
+                updatePlayerCountDisplay();
+            }
+        }
+
+        function goToSetup() {
+            gameState.players = [];
+            document.getElementById('totalPlayers').textContent = gameState.playerCount;
+            document.getElementById('currentPlayer').textContent = '1';
+            document.getElementById('playerNameInput').value = '';
+            updatePlayersList();
+            showScreen('setup');
+            document.getElementById('playerNameInput').focus();
+        }
+
+        function handlePlayerInputKey(event) {
+            if (event.key === 'Enter') addPlayer();
+        }
+
+        function addPlayer() {
+            const input = document.getElementById('playerNameInput');
+            const name = input.value.trim();
+
+            if (!name) return;
+
+            if (gameState.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+                alert("Ce nom est déjà utilisé par un autre joueur !");
+                return;
+            }
+
+            if (gameState.players.length < gameState.playerCount) {
+                gameState.players.push({
+                    name: name,
+                    isUndercover: false,
+                    isMrWhite: false,
+                    isEliminated: false,
+                    word: '',
+                    votesAgainst: 0
+                });
+                input.value = '';
+                updatePlayersList();
+
+                if (gameState.players.length >= gameState.playerCount) {
+                    goToSelectRoles();
+                } else {
+                    input.focus();
+                }
+            }
+        }
+
+        function updatePlayersList() {
+            const list = document.getElementById('playersList');
+            list.innerHTML = gameState.players.map(p =>
+                `<div class="player-item active">✓ ${p.name}</div>`
+            ).join('');
+            document.getElementById('currentPlayer').textContent = gameState.players.length + 1;
+        }
+
+        /* ===================== CONFIG ROLES ===================== */
+        function goToSelectRoles() {
+            gameState.numUndercovers = Math.max(1, Math.floor(gameState.playerCount / 4));
+            gameState.numMrWhite = gameState.playerCount >= 6 ? 1 : 0;
+
+            document.getElementById('rolesTotalPlayers').textContent = gameState.playerCount;
+            document.getElementById('undercoverCount').textContent = gameState.numUndercovers;
+            document.getElementById('mrwhiteCount').textContent = gameState.numMrWhite;
+
+            showScreen('selectRoles');
+        }
+
+        function decreaseUndercovers() {
+            if (gameState.numUndercovers > 0) {
+                gameState.numUndercovers--;
+                document.getElementById('undercoverCount').textContent = gameState.numUndercovers;
+            }
+        }
+
+        function increaseUndercovers() {
+            if (gameState.numUndercovers < gameState.playerCount - 2) {
+                gameState.numUndercovers++;
+                document.getElementById('undercoverCount').textContent = gameState.numUndercovers;
+            }
+        }
+
+        function decreaseMrWhite() {
+            if (gameState.numMrWhite > 0) {
+                gameState.numMrWhite--;
+                document.getElementById('mrwhiteCount').textContent = gameState.numMrWhite;
+            }
+        }
+
+        function increaseMrWhite() {
+            if (gameState.numMrWhite < gameState.playerCount - 2) {
+                gameState.numMrWhite++;
+                document.getElementById('mrwhiteCount').textContent = gameState.numMrWhite;
+            }
+        }
+
+        /* ===================== DISTRIBUTION & START ===================== */
+        function startGame() {
+            gameState.currentWordPair = WORD_PAIRS[Math.floor(Math.random() * WORD_PAIRS.length)];
+
+            gameState.players.forEach(p => {
+                p.isUndercover = false;
+                p.isMrWhite = false;
+                p.word = gameState.currentWordPair[0];
+                p.isEliminated = false;
+                p.votesAgainst = 0;
+            });
+
+            const availableIndices = gameState.players.map((_, i) => i);
+
+            // Distribution Mr White
+            for (let i = 0; i < gameState.numMrWhite; i++) {
+                if (availableIndices.length === 0) break;
+                const randPos = Math.floor(Math.random() * availableIndices.length);
+                const playerIdx = availableIndices.splice(randPos, 1)[0];
+                gameState.players[playerIdx].isMrWhite = true;
+                gameState.players[playerIdx].word = '';
+            }
+
+            // Distribution Undercovers
+            for (let i = 0; i < gameState.numUndercovers; i++) {
+                if (availableIndices.length === 0) break;
+                const randPos = Math.floor(Math.random() * availableIndices.length);
+                const playerIdx = availableIndices.splice(randPos, 1)[0];
+                gameState.players[playerIdx].isUndercover = true;
+                gameState.players[playerIdx].word = gameState.currentWordPair[1];
+            }
+
+            gameState.roundNumber = 1;
+            startNewRound();
+        }
+
+        function startNewRound() {
+            gameState.players.forEach(p => p.votesAgainst = 0);
+            gameState.turnsPlayedInRound = 0;
+            
+            // AJOUT : Sélectionner le premier joueur vivant qui n'est pas Mr White
+            let firstPlayerIdx = gameState.players.findIndex(p => !p.isEliminated && !p.isMrWhite);
+            
+            // Sécurité au cas improbable où il ne resterait que des Mr White vivants
+            if (firstPlayerIdx === -1) {
+                firstPlayerIdx = gameState.players.findIndex(p => !p.isEliminated);
+            }
+            
+            gameState.currentPlayerIndex = firstPlayerIdx;
+            
+            updateGameDisplay();
+            showScreen('game');
+        }
+
+        /* ===================== GAMEPLAY TOUR A TOUR ===================== */
+        function updateGameDisplay() {
+            document.getElementById('roundNumber').textContent = gameState.roundNumber;
+            const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+            document.getElementById('currentPlayerName').textContent = currentPlayer.name;
+
+            document.getElementById('wordNotRevealed').style.display = 'block';
+            document.getElementById('wordRevealed').style.display = 'none';
+
+            updateGamePlayersList();
+        }
+
+        function updateGamePlayersList() {
+            const list = document.getElementById('gamePlayersList');
+            list.innerHTML = gameState.players.map((p, idx) => {
+                const isCurrent = idx === gameState.currentPlayerIndex;
+                let classes = `player-item ${p.isEliminated ? 'eliminated' : ''} ${isCurrent ? 'active' : ''}`;
+                return `
+                    <div class="${classes}">
+                        ${p.isEliminated ? '❌' : '👤'} ${p.name} ${isCurrent ? '<strong>(Regarde son mot...)</strong>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function revealWord() {
+            const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+            const wordContainer = document.getElementById('wordContainer');
+
+            if (currentPlayer.isMrWhite) {
+                wordContainer.innerHTML = `
+                    <div class="word-display mr-white">Tu es Mr White !</div>
+                    <div class="message">Tu dois deviner le mot des citoyens en écoutant leurs indices !</div>
+                `;
+            } else {
+                wordContainer.innerHTML = `
+                    <div class="word-display">Votre mot : ${currentPlayer.word}</div>
+                    <div class="message">Décrivez votre mot sans dévoiler directement votre identité !</div>
+                `;
+            }
+
+            document.getElementById('wordNotRevealed').style.display = 'none';
+            document.getElementById('wordRevealed').style.display = 'block';
+        }
+
+        function nextPlayer() {
+            gameState.turnsPlayedInRound++;
+            const activePlayersCount = gameState.players.filter(p => !p.isEliminated).length;
+
+            if (gameState.turnsPlayedInRound >= activePlayersCount) {
+                showVotingScreen();
+                return;
+            }
+
+            let nextIdx = (gameState.currentPlayerIndex + 1) % gameState.players.length;
+            while (gameState.players[nextIdx].isEliminated) {
+                nextIdx = (nextIdx + 1) % gameState.players.length;
+            }
+
+            gameState.currentPlayerIndex = nextIdx;
+            updateGameDisplay();
+        }
+
+        /* ===================== VOTING SYSTEM ===================== */
+        function showVotingScreen() {
+            const activeCount = gameState.players.filter(p => !p.isEliminated).length;
+            const activeUndercovers = gameState.players.filter(p => !p.isEliminated && p.isUndercover).length;
+
+            document.getElementById('votingRound').textContent = gameState.roundNumber;
+            document.getElementById('votingStats').textContent =
+                `Joueurs actifs : ${activeCount} | Espions actifs : ${activeUndercovers}`;
+
+            const votingGrid = document.getElementById('votingGrid');
+            votingGrid.innerHTML = gameState.players
+                .map((p, idx) => p.isEliminated ? '' : `
+                    <div class="vote-button" onclick="voteFor(${idx})">
+                        <div class="vote-name">${p.name}</div>
+                        <div class="vote-count">Votes : <span id="votes-${idx}">${p.votesAgainst}</span></div>
+                    </div>
+                `).join('');
+
+            showScreen('voting');
+        }
+
+        function voteFor(playerIdx) {
+            const player = gameState.players[playerIdx];
+            if (player && !player.isEliminated) {
+                player.votesAgainst++;
+                document.getElementById(`votes-${playerIdx}`).textContent = player.votesAgainst;
+            }
+        }
+
+        function finishVoting() {
+            const alivePlayers = gameState.players.filter(p => !p.isEliminated);
+            const maxVotes = Math.max(...alivePlayers.map(p => p.votesAgainst), 0);
+
+            if (maxVotes === 0) {
+                gameState.roundNumber++;
+                startNewRound();
+                return;
+            }
+
+            const votedOut = alivePlayers.filter(p => p.votesAgainst === maxVotes);
+            const eliminatedPlayer = votedOut[Math.floor(Math.random() * votedOut.length)];
+            eliminatedPlayer.isEliminated = true;
+
+            // AJOUT : Création et affichage du texte révélant le rôle du joueur éliminé
+            let roleText = "CITOYEN";
+            if (eliminatedPlayer.isMrWhite) roleText = "MR WHITE 🤍";
+            else if (eliminatedPlayer.isUndercover) roleText = "ESPION (UNDERCOVER) 🕵️‍♂️";
+            
+            alert(`Résultat du vote :\n\n${eliminatedPlayer.name} a été éliminé(e) !\nSon rôle secret était : ${roleText}`);
+
+            // Check if eliminated is Mr White
+            if (eliminatedPlayer.isMrWhite) {
+                gameState.eliminatedMrWhite = eliminatedPlayer;
+                document.getElementById('mrWhiteName').textContent = eliminatedPlayer.name;
+                document.getElementById('mrWhiteGuessInput').value = '';
+                showScreen('mrWhiteGuess');
+                setTimeout(() => document.getElementById('mrWhiteGuessInput').focus(), 50);
+                return;
+            }
+
+            checkWinConditions(eliminatedPlayer);
+        }
+
+        function checkWinConditions(lastEliminated) {
+            const alivePlayers = gameState.players.filter(p => !p.isEliminated);
+            const activeUndercovers = alivePlayers.filter(p => p.isUndercover).length;
+            const activeMrWhite = alivePlayers.filter(p => p.isMrWhite).length;
+            const totalAlive = alivePlayers.length;
+
+            if (activeUndercovers === 0 && activeMrWhite === 0) {
+                endGame(`[CITOYENS GAGNENT !]\n${lastEliminated.name} était le dernier intrus !`);
+            } else if (activeUndercovers >= (totalAlive - activeUndercovers)) {
+                endGame(`[ESPIONS GAGNENT !]\nLes citoyens sont désormais en minorité !`);
+            } else {
+                gameState.roundNumber++;
+                startNewRound();
+            }
+        }
+
+        /* ===================== MR WHITE GUESS ===================== */
+        function handleMrWhiteGuessKey(event) {
+            if (event.key === 'Enter') submitMrWhiteGuess();
+        }
+
+        function submitMrWhiteGuess() {
+            const guess = document.getElementById('mrWhiteGuessInput').value.trim().toLowerCase();
+            const correct = gameState.currentWordPair[0].toLowerCase();
+
+            if (guess === correct) {
+                endGame(`[MR WHITE GAGNE !]\n${gameState.eliminatedMrWhite.name} a trouvé le mot secret : ${gameState.currentWordPair[0]}`);
+            } else {
+                endGame(`[CITOYENS GAGNENT !]\n${gameState.eliminatedMrWhite.name} s'est trompé ! Le mot était : ${gameState.currentWordPair[0]}`);
+            }
+        }
+
+        /* ===================== END GAME & RESET ===================== */
+        function endGame(message) {
+            document.getElementById('gameOverMessage').textContent = message;
+            document.getElementById('wordInfoContainer').innerHTML = `
+                Le mot des <strong>Citoyens</strong> était : <span style="color: #00C851">${gameState.currentWordPair[0]}</span><br>
+                Le mot des <strong>Espions</strong> était : <span style="color: #FF6B6B">${gameState.currentWordPair[1]}</span>
+            `;
+            showScreen('gameOver');
+        }
+
+        function restartGame() {
+            gameState = {
+                screen: 'menu',
+                playerCount: 3,
+                players: [],
+                currentWordPair: null,
+                currentPlayerIndex: 0,
+                roundNumber: 1,
+                numUndercovers: 1,
+                numMrWhite: 0,
+                eliminatedMrWhite: null,
+                turnsPlayedInRound: 0
+            };
+            showScreen('menu');
+        }
+
+        /* ===================== SHORTCUTS ===================== */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && gameState.screen === 'voting') {
+                finishVoting();
+            }
+            if (e.key === ' ' && gameState.screen === 'gameOver') {
+                restartGame();
+            }
+        });
+    </script>
+</body>
+</html>
